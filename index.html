@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VANGUARD: TACTICAL OPS — 3D Tactical FPS</title>
+  <link rel="stylesheet" href="/styles/main.css" />
+</head>
+<body>
+  <!-- Fullscreen WebGL 3D Canvas -->
+  <canvas id="game-canvas"></canvas>
+
+  <!-- ==================== MAIN MENU OVERLAY ==================== -->
+  <div id="main-menu" class="screen active">
+    <header class="menu-topbar">
+      <div class="brand">
+        <span class="brand-badge">V</span>
+        <div>
+          <div class="brand-title">VANGUARD</div>
+          <div class="brand-sub">TACTICAL OPS // 3D FPS ENGINE</div>
+        </div>
+      </div>
+
+      <nav class="menu-nav" id="menu-nav">
+        <button class="nav-btn active" data-tab="play">PLAY</button>
+        <button class="nav-btn" data-tab="competitive">COMPETITIVE</button>
+        <button class="nav-btn" data-tab="deathmatch">DEATHMATCH</button>
+        <button class="nav-btn" data-tab="practice">PRACTICE</button>
+        <button class="nav-btn" data-tab="weapons">WEAPONS</button>
+        <button class="nav-btn" data-tab="inventory">INVENTORY</button>
+        <button class="nav-btn" data-tab="settings">SETTINGS</button>
+        <button class="nav-btn" data-tab="profile">PROFILE</button>
+        <button class="nav-btn nav-exit" data-tab="exit">EXIT</button>
+      </nav>
+
+      <div class="topbar-profile" id="topbar-profile">
+        <div class="tp-rank" id="tp-rank">Silver I</div>
+        <div class="tp-name" id="tp-name">OPERATOR-01</div>
+      </div>
+    </header>
+
+    <!-- Dynamic Menu Content Panel (Left/Center-Left so 3D Character & Weapon shine on Right) -->
+    <main class="menu-body">
+      <section class="menu-panel" id="menu-panel"></section>
+    </main>
+
+    <footer class="menu-footer">
+      <span>CONTROLS: WASD Move • Mouse Aim/Shoot • RMB Scope/ADS • R Reload • 1-4 Weapons • G Grenade • E Plant/Defuse • B Buy • TAB Scoreboard</span>
+      <span id="menu-audio-btn" class="audio-pill">🔊 TACTICAL AUDIO</span>
+    </footer>
+  </div>
+
+  <!-- ==================== GAMEPLAY HUD ==================== -->
+  <div id="hud" class="hud hidden">
+    <!-- Screen effects -->
+    <div id="damage-vignette"></div>
+    <div id="flash-overlay"></div>
+    <div id="sniper-scope" class="hidden">
+      <div class="scope-h"></div>
+      <div class="scope-v"></div>
+      <div class="scope-ring"></div>
+    </div>
+
+    <!-- Top-Left: FPS + Minimap -->
+    <div class="hud-top-left">
+      <div id="fps-counter" class="fps-badge">60 FPS</div>
+      <div class="minimap-wrap">
+        <canvas id="minimap-canvas" width="164" height="164"></canvas>
+        <div class="minimap-label" id="hud-mode-label">5V5 COMP</div>
+      </div>
+    </div>
+
+    <!-- Top-Center: Scoreboard Bar & Timer -->
+    <div class="hud-top-center">
+      <div class="score-pill ct-pill">
+        <span class="team-tag">CT</span>
+        <span class="team-alive" id="hud-ct-alive">5</span>
+        <span class="team-score" id="hud-ct-score">0</span>
+      </div>
+      <div class="timer-box">
+        <div class="timer-val" id="hud-timer">01:30</div>
+        <div class="round-val" id="hud-round">R1</div>
+      </div>
+      <div class="score-pill t-pill">
+        <span class="team-score" id="hud-t-score">0</span>
+        <span class="team-alive" id="hud-t-alive">5</span>
+        <span class="team-tag">T</span>
+      </div>
+    </div>
+
+    <!-- Bomb Status Banner -->
+    <div id="bomb-status" class="bomb-status hidden">
+      <span>⚠ C4 PLANTED AT SITE <strong id="bomb-site-id">A</strong></span>
+    </div>
+
+    <!-- Top-Right: Kill Feed -->
+    <div id="kill-feed" class="kill-feed"></div>
+
+    <!-- Center: Dynamic Crosshair + Hitmarker + Interact Prompt + Round Banner -->
+    <div id="crosshair" class="crosshair">
+      <div class="ch-line ch-top"></div>
+      <div class="ch-line ch-bottom"></div>
+      <div class="ch-line ch-left"></div>
+      <div class="ch-line ch-right"></div>
+      <div class="ch-dot"></div>
+    </div>
+    <div id="hitmarker" class="hitmarker hidden"></div>
+
+    <div id="interact-prompt" class="interact-prompt hidden">
+      <div id="interact-text">HOLD [E] TO PLANT</div>
+      <div class="progress-track"><div id="interact-bar" class="progress-fill"></div></div>
+    </div>
+
+    <div id="round-banner" class="round-banner hidden">
+      <div class="rb-title" id="rb-title">ROUND 1</div>
+      <div class="rb-sub" id="rb-sub">COMPETITIVE 5V5</div>
+    </div>
+
+    <!-- Bottom-Left: Health, Armor, Money -->
+    <div class="hud-bottom-left">
+      <div class="vital-card">
+        <div class="vital-row">
+          <span class="vital-icon hp-icon">✚</span>
+          <span class="vital-num" id="hud-hp">100</span>
+          <div class="vital-bar"><div id="hud-hp-bar" class="vital-fill hp-fill" style="width:100%"></div></div>
+        </div>
+        <div class="vital-row">
+          <span class="vital-icon ar-icon">🛡</span>
+          <span class="vital-num" id="hud-armor">100</span>
+          <div class="vital-bar"><div id="hud-armor-bar" class="vital-fill ar-fill" style="width:100%"></div></div>
+        </div>
+      </div>
+      <div class="money-badge">$<span id="hud-money">3200</span></div>
+    </div>
+
+    <!-- Bottom-Right: Ammo, Weapon Name, Slots -->
+    <div class="hud-bottom-right">
+      <div class="slots-list" id="hud-slots"></div>
+      <div class="ammo-card">
+        <div class="weapon-name" id="hud-weapon-name">VX-47 Kalash</div>
+        <div class="ammo-nums">
+          <span class="ammo-cur" id="hud-ammo">30</span>
+          <span class="ammo-sep">/</span>
+          <span class="ammo-res" id="hud-reserve">90</span>
+        </div>
+        <div id="hud-reloading" class="reloading-tag hidden">RELOADING...</div>
+      </div>
+    </div>
+
+    <!-- Click-to-Resume Pointer Lock Hint -->
+    <div id="lock-hint" class="lock-hint hidden">
+      CLICK ANYWHERE TO LOCK MOUSE & RESUME AIMING • PRESS [ESC] FOR PAUSE MENU
+    </div>
+  </div>
+
+  <!-- ==================== IN-GAME SCOREBOARD (TAB) ==================== -->
+  <div id="scoreboard-overlay" class="modal-overlay hidden">
+    <div class="scoreboard-box">
+      <div class="sb-header">
+        <h2 id="sb-title">MATCH SCOREBOARD</h2>
+        <div class="sb-scores">
+          <span class="ct-text">CT <strong id="sb-ct">0</strong></span>
+          <span>—</span>
+          <span class="t-text">T <strong id="sb-t">0</strong></span>
+        </div>
+      </div>
+      <div class="sb-columns">
+        <div>
+          <h3 class="ct-text">COUNTER-TERRORISTS</h3>
+          <table class="sb-table"><thead><tr><th>OPERATOR</th><th>K</th><th>D</th><th>STATUS</th></tr></thead><tbody id="sb-ct-body"></tbody></table>
+        </div>
+        <div>
+          <h3 class="t-text">TERRORISTS</h3>
+          <table class="sb-table"><thead><tr><th>OPERATOR</th><th>K</th><th>D</th><th>STATUS</th></tr></thead><tbody id="sb-t-body"></tbody></table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== BUY / WEAPON WHEEL MENU (B) ==================== -->
+  <div id="buy-overlay" class="modal-overlay hidden">
+    <div class="buy-box">
+      <div class="buy-header">
+        <h2>TACTICAL ARMORY — BUY / EQUIP</h2>
+        <div class="buy-money">FUNDS: $<span id="buy-money-val">3200</span></div>
+        <button id="buy-close-btn" class="btn-secondary">CLOSE [B]</button>
+      </div>
+      <div id="buy-grid" class="buy-grid"></div>
+    </div>
+  </div>
+
+  <!-- ==================== PAUSE MENU (ESC) ==================== -->
+  <div id="pause-overlay" class="modal-overlay hidden">
+    <div class="pause-box">
+      <h2>MATCH PAUSED</h2>
+      <div class="pause-actions">
+        <button id="btn-resume" class="btn-primary">RESUME MATCH</button>
+        <button id="btn-pause-buy" class="btn-secondary">ARMORY / SWITCH WEAPONS</button>
+        <button id="btn-pause-restart" class="btn-secondary">RESTART MATCH</button>
+        <button id="btn-pause-menu" class="btn-danger">RETURN TO MAIN MENU</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MATCH OVER SCREEN ==================== -->
+  <div id="matchover-overlay" class="modal-overlay hidden">
+    <div class="matchover-box">
+      <div id="mo-result" class="mo-result">VICTORY</div>
+      <div id="mo-reason" class="mo-reason">Counter-Terrorists Win</div>
+      <div id="mo-stats" class="mo-stats"></div>
+      <div id="mo-stage-reward" class="mo-reward hidden"></div>
+      <div class="mo-actions">
+        <button id="btn-mo-replay" class="btn-primary">PLAY AGAIN</button>
+        <button id="btn-mo-menu" class="btn-secondary">MAIN MENU</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/main.js"></script>
+</body>
+</html>
